@@ -1,0 +1,14 @@
+{
+  "name": "job-agent",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "Telegram bot MVP that refines LinkedIn and StepStone job alert emails against a resume and requirements.",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

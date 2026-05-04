@@ -1,0 +1,7 @@
+{
+  "from": "jobs-noreply@linkedin.com",
+  "to": "jobs+replace_with_user_token@example.com",
+  "subject": "New jobs for Backend Engineer in Berlin",
+  "html": "<html><body><a href=\"https://www.linkedin.com/jobs/view/123456789/\">Backend Engineer</a><p>Example GmbH - Berlin - Python - APIs - AWS</p><a href=\"https://www.stepstone.de/stellenangebote--Senior-Backend-Developer-Berlin-Example-GmbH--987654-inline.html\">Senior Backend Developer</a><p>Berlin - TypeScript - Node.js - PostgreSQL</p></body></html>",
+  "text": ""
+}
