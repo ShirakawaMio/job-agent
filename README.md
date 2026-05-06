@@ -94,6 +94,37 @@ Expected response:
 {"ok":true}
 ```
 
+## Docker Deployment
+
+Copy the example environment file and fill in real secrets:
+
+```sh
+cp .env.example .env
+```
+
+Start the service:
+
+```sh
+docker compose up -d --build
+```
+
+Check logs and health:
+
+```sh
+docker compose logs -f job-agent
+curl http://localhost:${HOST_PORT:-3000}/healthz
+```
+
+Stop the service:
+
+```sh
+docker compose down
+```
+
+Runtime state and uploaded resume files are stored in the `job_agent_data` Docker volume mounted at `/data`.
+
+The default Docker image includes `pdftotext` through `poppler-utils`. It does not install Codex CLI; keep `CODEX_MATCHING_ENABLED=false` unless you build a custom image or provide a Codex command inside the container.
+
 ## Telegram Setup
 
 Set the Telegram webhook to your public URL:

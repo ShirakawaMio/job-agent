@@ -1,0 +1,28 @@
+services:
+  job-agent:
+    build:
+      context: .
+    image: job-agent:latest
+    container_name: job-agent
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATA_DIR: /data
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      EMAIL_WEBHOOK_SECRET: ${EMAIL_WEBHOOK_SECRET:-}
+      ALERT_EMAIL_DOMAIN: ${ALERT_EMAIL_DOMAIN:-example.com}
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-}
+      MIN_PUSH_SCORE: ${MIN_PUSH_SCORE:-65}
+      MAX_JOBS_PER_EMAIL: ${MAX_JOBS_PER_EMAIL:-25}
+      CODEX_MATCHING_ENABLED: ${CODEX_MATCHING_ENABLED:-false}
+      CODEX_MATCH_COMMAND: ${CODEX_MATCH_COMMAND:-}
+      CODEX_MATCH_TIMEOUT_MS: ${CODEX_MATCH_TIMEOUT_MS:-120000}
+    volumes:
+      - job_agent_data:/data
+
+volumes:
+  job_agent_data:
