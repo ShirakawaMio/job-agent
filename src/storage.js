@@ -70,7 +70,7 @@ export class JsonStore {
 
     let token;
     do {
-      token = randomToken(5).toLowerCase();
+      token = randomToken(8).toLowerCase();
     } while (this.findUserByToken(token));
 
     const user = {

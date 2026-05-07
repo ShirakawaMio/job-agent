@@ -47,6 +47,7 @@ Runtime state is stored in `data/state.json` for the MVP. Resume files are store
 - A Telegram bot token from BotFather.
 - A public HTTPS endpoint for Telegram and email webhooks.
 - An inbound email provider that can POST forwarded emails to HTTP, such as Mailgun, Postmark, SendGrid Inbound Parse, or a small custom mail receiver.
+- For the built-in SMTP receiver: a server with public inbound TCP port 25 available.
 - Optional: `pdftotext` for PDF resume text extraction.
 - Optional: Codex CLI if `CODEX_MATCHING_ENABLED=true`.
 
@@ -61,6 +62,10 @@ EMAIL_WEBHOOK_SECRET=random-email-secret
 ALERT_EMAIL_DOMAIN=jobs.example.com
 PUBLIC_BASE_URL=https://job-agent.example.com
 PORT=3000
+SMTP_ENABLED=true
+SMTP_HOST_PORT=25
+SMTP_HOSTNAME=mail.jobs.example.com
+SMTP_MAX_MESSAGE_BYTES=5242880
 MIN_PUSH_SCORE=65
 MAX_JOBS_PER_EMAIL=25
 ```
@@ -125,6 +130,14 @@ Runtime state and uploaded resume files are stored in the `job_agent_data` Docke
 
 The default Docker image includes `pdftotext` through `poppler-utils`. It does not install Codex CLI; keep `CODEX_MATCHING_ENABLED=false` unless you build a custom image or provide a Codex command inside the container.
 
+The Compose file also exposes the built-in inbound SMTP receiver:
+
+```text
+host port ${SMTP_HOST_PORT:-25} -> container port 2525
+```
+
+If port 25 is already used on the server, either stop the existing mail service or set `SMTP_HOST_PORT` to another port for local testing. Public email delivery normally requires real inbound port 25.
+
 ## Telegram Setup
 
 Set the Telegram webhook to your public URL:
@@ -153,7 +166,70 @@ Users can also upload a resume file. Text and Markdown files are read directly. 
 
 ## Email Inbound
 
-Configure your inbound email provider to POST forwarded job alert emails to:
+There are two supported inbound email modes:
+
+1. Built-in SMTP receiver, recommended when you want to self-host receiving.
+2. HTTP webhook, useful with providers such as Mailgun, Postmark, SendGrid Inbound Parse, or a custom gateway.
+
+### Built-In SMTP Receiver
+
+The built-in SMTP receiver is receive-only. It does not send mail and is not an open relay. It accepts recipients matching:
+
+```text
+jobs+USER_TOKEN@ALERT_EMAIL_DOMAIN
+```
+
+Example:
+
+```text
+jobs+abc123@jobs.example.com
+```
+
+Set these values in `.env`:
+
+```sh
+ALERT_EMAIL_DOMAIN=jobs.example.com
+SMTP_ENABLED=true
+SMTP_HOST_PORT=25
+SMTP_HOSTNAME=mail.jobs.example.com
+```
+
+DNS should point mail delivery to your server:
+
+```text
+jobs.example.com.       MX 10 mail.jobs.example.com.
+mail.jobs.example.com.  A     <your-server-ipv4>
+mail.jobs.example.com.  AAAA  <your-server-ipv6-if-used>
+```
+
+Then start the service:
+
+```sh
+docker compose up -d --build
+```
+
+Check logs:
+
+```sh
+docker compose logs -f job-agent
+```
+
+You should see:
+
+```text
+job-agent SMTP receiver listening on :2525 for jobs.example.com
+```
+
+Important operational notes:
+
+- Many VPS/cloud providers block inbound or outbound port 25 by default. This service only needs inbound port 25.
+- The SMTP receiver does not implement mailbox storage. It parses accepted messages immediately and stores only extracted metadata, jobs, matches, and uploaded resume files.
+- The recipient token is how the service maps an email to a Telegram user. Users get this tokenized address from `/start`.
+- `TELEGRAM_BOT_TOKEN` must be configured before real SMTP messages can trigger Telegram notifications.
+
+### HTTP Email Webhook
+
+If you use an inbound email provider instead of the built-in SMTP receiver, configure it to POST forwarded job alert emails to:
 
 ```text
 POST /email/inbound?secret=<EMAIL_WEBHOOK_SECRET>

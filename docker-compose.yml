@@ -7,10 +7,15 @@ services:
     restart: unless-stopped
     ports:
       - "${HOST_PORT:-3000}:3000"
+      - "${SMTP_HOST_PORT:-25}:2525"
     environment:
       NODE_ENV: production
       PORT: 3000
       DATA_DIR: /data
+      SMTP_ENABLED: ${SMTP_ENABLED:-true}
+      SMTP_PORT: 2525
+      SMTP_HOSTNAME: ${SMTP_HOSTNAME:-mail.example.com}
+      SMTP_MAX_MESSAGE_BYTES: ${SMTP_MAX_MESSAGE_BYTES:-5242880}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
       TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
       EMAIL_WEBHOOK_SECRET: ${EMAIL_WEBHOOK_SECRET:-}

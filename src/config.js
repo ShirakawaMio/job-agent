@@ -28,6 +28,12 @@ export const config = {
   dataDir: process.env.DATA_DIR || path.join(rootDir, 'data'),
   minPushScore: intEnv('MIN_PUSH_SCORE', 65),
   maxJobsPerEmail: intEnv('MAX_JOBS_PER_EMAIL', 25),
+  smtp: {
+    enabled: boolEnv('SMTP_ENABLED', false),
+    port: intEnv('SMTP_PORT', 2525),
+    hostname: process.env.SMTP_HOSTNAME || process.env.ALERT_EMAIL_DOMAIN || 'localhost',
+    maxMessageBytes: intEnv('SMTP_MAX_MESSAGE_BYTES', 5 * 1024 * 1024)
+  },
   codex: {
     enabled: boolEnv('CODEX_MATCHING_ENABLED', false),
     command: process.env.CODEX_MATCH_COMMAND || '',

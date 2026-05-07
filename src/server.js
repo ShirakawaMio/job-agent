@@ -5,6 +5,7 @@ import { parseInboundEmail, readRequestBody, tokenFromRecipient } from './email-
 import { extractJobsFromEmail } from './job-extractor.js';
 import { heuristicMatchJob } from './matcher.js';
 import { matchWithCodex } from './codex-runner.js';
+import { createSmtpServer } from './smtp-server.js';
 import { TelegramClient, handleTelegramUpdate, matchNotificationText } from './telegram.js';
 
 const store = new JsonStore(config.dataDir);
@@ -38,6 +39,18 @@ server.listen(config.port, () => {
   console.log(`job-agent listening on :${config.port}`);
 });
 
+if (config.smtp.enabled) {
+  const smtpServer = createSmtpServer({
+    hostname: config.smtp.hostname,
+    alertEmailDomain: config.alertEmailDomain,
+    maxMessageBytes: config.smtp.maxMessageBytes
+  }, handleSmtpMessage);
+
+  smtpServer.listen(config.smtp.port, () => {
+    console.log(`job-agent SMTP receiver listening on :${config.smtp.port} for ${config.alertEmailDomain}`);
+  });
+}
+
 async function handleTelegramWebhook(req, res) {
   requireTelegramConfig();
   verifyTelegramSecret(req);
@@ -53,8 +66,26 @@ async function handleEmailInbound(req, res) {
   const body = await readRequestBody(req);
   const email = parseInboundEmail(req, body);
   const token = tokenFromRecipient(email.recipient) || new URL(req.url, 'http://localhost').searchParams.get('token');
+  const result = await processInboundEmail(email, token);
+  return json(res, 200, result);
+}
+
+async function handleSmtpMessage(raw, envelope) {
+  requireTelegramConfig();
+  const req = { headers: { 'content-type': 'message/rfc822' } };
+  const email = parseInboundEmail(req, Buffer.from(raw, 'utf8'));
+  const envelopeRecipient = envelope.recipients.find((recipient) => tokenFromRecipient(recipient)) || '';
+  const token = tokenFromRecipient(envelopeRecipient) || tokenFromRecipient(email.recipient);
+  const recipient = envelope.recipients.join(', ') || email.recipient;
+  const result = await processInboundEmail({ ...email, recipient }, token);
+  console.log(`SMTP accepted ${result.jobs} job(s), pushed ${result.pushed} notification(s)`);
+}
+
+async function processInboundEmail(email, token) {
   const user = store.findUserByToken(token);
-  if (!user) return json(res, 404, { error: 'unknown_recipient' });
+  if (!user) {
+    throw Object.assign(new Error('unknown_recipient'), { statusCode: 404 });
+  }
 
   const jobs = extractJobsFromEmail(email, config.maxJobsPerEmail);
   await store.recordInboundEmail(user, email, jobs);
@@ -69,7 +100,7 @@ async function handleEmailInbound(req, res) {
     }
   }
 
-  return json(res, 200, { ok: true, jobs: jobs.length, pushed: pushed.length });
+  return { ok: true, jobs: jobs.length, pushed: pushed.length };
 }
 
 async function matchJob(user, job) {
